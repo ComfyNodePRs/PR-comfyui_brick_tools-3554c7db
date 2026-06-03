@@ -22,7 +22,11 @@ async def archviz_saver_create_project(request):
     if not project_name:
         return web.json_response({'error': 'Project name is required.'}, status=400)
 
-    paths = ensure_project(project_name)
+    try:
+        paths = ensure_project(project_name)
+    except ValueError as exc:
+        return web.json_response({'error': str(exc)}, status=400)
+
     return web.json_response({
         'project_name': paths.project_name,
         'projects': list_projects(),

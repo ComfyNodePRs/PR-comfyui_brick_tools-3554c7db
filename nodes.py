@@ -15,7 +15,14 @@ from .naming import (
     sequence_stem,
     today_compact,
 )
-from .project_registry import DEFAULT_PROJECT_NAME, ensure_project, list_projects
+from .project_registry import (
+    DEFAULT_PROJECT_NAME,
+    PROJECT_NAME_EXAMPLE,
+    ensure_project,
+    list_projects,
+    project_exists,
+    validate_project_folder_name,
+)
 from .state import record_latest_sequence
 from .utils import get_runtime_identity
 from .versioning import build_version_key, reserve_next_version
@@ -240,6 +247,15 @@ def validate_project_name(project_name: str) -> str:
         raise ValueError(
             f'Brick Saver: "{DEFAULT_PROJECT_NAME}" is only a placeholder project. '
             'Choose or create the correct project before running.'
+        )
+    try:
+        clean_name = validate_project_folder_name(clean_name)
+    except ValueError as exc:
+        raise ValueError(f'Brick Saver: {exc}') from exc
+    if not project_exists(clean_name):
+        raise ValueError(
+            'Brick Saver: Project name must come from an existing project folder. '
+            f'Create/select a folder named like "{PROJECT_NAME_EXAMPLE}" before running.'
         )
     return clean_name
 

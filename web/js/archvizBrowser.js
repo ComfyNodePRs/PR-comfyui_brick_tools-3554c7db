@@ -7,6 +7,10 @@ const CATEGORIES = ["images", "sequences", "videos"];
 const SIDEBAR_TITLE = "Brick Browser";
 const SIDEBAR_TAB_LINES = ["Brick", "Asset"];
 const DEFAULT_PROJECT = "0000_base";
+const PROJECT_NAME_EXAMPLE = "1234_Client Name_Project_Name";
+const PROJECT_NAME_RE = /^\d{4}_[A-Za-z0-9][A-Za-z0-9 .,&()+\-']*_[A-Za-z0-9][A-Za-z0-9 _.,&()+\-']*$/;
+const PROJECT_NAME_HINT = "Project name must be copied from the project folder name.";
+const PROJECT_NAME_RULE = `Use company format: ${PROJECT_NAME_EXAMPLE}`;
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
@@ -468,19 +472,170 @@ async function reloadLoadedPages() {
   }
 }
 
+function promptProjectName() {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    Object.assign(overlay.style, {
+      position: "fixed",
+      inset: "0",
+      zIndex: "100000",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "24px",
+      background: "rgba(0,0,0,0.56)",
+    });
+
+    const card = document.createElement("div");
+    Object.assign(card.style, {
+      width: "min(420px, calc(100vw - 32px))",
+      boxSizing: "border-box",
+      padding: "22px",
+      borderRadius: "12px",
+      border: "1px solid rgba(255,255,255,0.14)",
+      background: "#181b20",
+      color: "#f3f5f7",
+      boxShadow: "0 18px 60px rgba(0,0,0,0.42)",
+      fontFamily: "inherit",
+    });
+
+    const titleRow = document.createElement("div");
+    Object.assign(titleRow.style, {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "12px",
+      marginBottom: "18px",
+    });
+
+    const title = document.createElement("div");
+    title.textContent = "Create Brick Project";
+    Object.assign(title.style, { fontSize: "18px", fontWeight: "700" });
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.textContent = "x";
+    Object.assign(closeButton.style, {
+      border: "0",
+      background: "transparent",
+      color: "inherit",
+      fontSize: "20px",
+      cursor: "pointer",
+      opacity: "0.75",
+    });
+
+    const hint = document.createElement("div");
+    hint.textContent = "Copy exact project folder name.";
+    Object.assign(hint.style, {
+      fontSize: "13px",
+      lineHeight: "1.45",
+      color: "#dbe6ff",
+      marginBottom: "8px",
+    });
+
+    const example = document.createElement("div");
+    example.textContent = `Example: ${PROJECT_NAME_EXAMPLE}`;
+    Object.assign(example.style, {
+      padding: "9px 10px",
+      borderRadius: "8px",
+      background: "#11161d",
+      border: "1px solid rgba(255,255,255,0.1)",
+      color: "#8bb7ff",
+      fontSize: "12px",
+      lineHeight: "1.45",
+      wordBreak: "break-word",
+      marginBottom: "14px",
+    });
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = "";
+    input.placeholder = "";
+    Object.assign(input.style, {
+      width: "100%",
+      boxSizing: "border-box",
+      minHeight: "40px",
+      padding: "9px 10px",
+      borderRadius: "8px",
+      border: "1px solid #4f8cff",
+      background: "#10141a",
+      color: "inherit",
+      outline: "none",
+      font: "inherit",
+    });
+
+    const actions = document.createElement("div");
+    Object.assign(actions.style, {
+      display: "flex",
+      gap: "10px",
+      marginTop: "16px",
+    });
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.textContent = "Cancel";
+    const confirmButton = document.createElement("button");
+    confirmButton.type = "button";
+    confirmButton.textContent = "Confirm";
+
+    for (const button of [cancelButton, confirmButton]) {
+      Object.assign(button.style, {
+        flex: "1",
+        minHeight: "38px",
+        border: "1px solid rgba(255,255,255,0.12)",
+        borderRadius: "8px",
+        background: "#2a2d33",
+        color: "inherit",
+        fontWeight: "700",
+        cursor: "pointer",
+      });
+    }
+    confirmButton.style.background = "#345fdd";
+    confirmButton.style.borderColor = "#4f8cff";
+
+    let finished = false;
+    const finish = (value) => {
+      if (finished) return;
+      finished = true;
+      document.removeEventListener("keydown", onKeyDown);
+      overlay.remove();
+      resolve(value);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") finish(null);
+      if (event.key === "Enter" && document.activeElement === input) finish(input.value);
+    };
+
+    closeButton.addEventListener("click", () => finish(null));
+    cancelButton.addEventListener("click", () => finish(null));
+    confirmButton.addEventListener("click", () => finish(input.value));
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) finish(null);
+    });
+    document.addEventListener("keydown", onKeyDown);
+
+    titleRow.append(title, closeButton);
+    actions.append(cancelButton, confirmButton);
+    card.append(titleRow, hint, example, input, actions);
+    overlay.append(card);
+    document.body.appendChild(overlay);
+    window.setTimeout(() => input.focus(), 0);
+  });
+}
+
 async function promptAndCreateProject() {
   if (state.creatingProject) return;
 
   try {
-    const name = await app.extensionManager.dialog.prompt({
-      title: "Create Brick Project",
-      message: "Enter project name:",
-      defaultValue: "",
-    });
+    const name = await promptProjectName();
 
     if (name === null) return;
     const trimmed = String(name).trim();
     if (!trimmed) return;
+    if (trimmed === DEFAULT_PROJECT || !PROJECT_NAME_RE.test(trimmed)) {
+      toast("error", PROJECT_NAME_RULE);
+      return;
+    }
 
     state.creatingProject = true;
     renderBody();

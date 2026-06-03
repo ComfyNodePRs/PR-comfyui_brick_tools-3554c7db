@@ -13,11 +13,12 @@ from typing import Dict, List, Optional, Tuple
 import folder_paths
 from PIL import Image, ImageOps, features
 
+from .project_registry import DEFAULT_PROJECT_NAME, validate_project_folder_name
+
 CACHE_TTL_SECONDS = 5.0
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 FRAME_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 VIDEO_EXTS = {".mp4", ".mov", ".avi", ".mkv", ".webm"}
-DEFAULT_PROJECT_NAME = "0000_base"
 INVALID_FILENAME_CHARS = r'<>:"/\|?*'
 RESERVED_WINDOWS_NAMES = {
     "CON", "PRN", "AUX", "NUL",
@@ -96,7 +97,7 @@ def list_projects(include_default: bool = True) -> List[str]:
 
 
 def create_project(project_name: str) -> Dict[str, str | List[str]]:
-    clean_name = _sanitize_project_name(project_name, fallback=DEFAULT_PROJECT_NAME)
+    clean_name = validate_project_folder_name(project_name)
     project_root = _project_path(clean_name)
     images_root = os.path.join(project_root, "images")
     sequences_root = os.path.join(project_root, "sequences")

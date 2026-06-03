@@ -55,7 +55,10 @@ Saved under:
 - Both saver nodes default to the project **`0000_base`**.
 - Existing projects appear in the `project_name` dropdown.
 - Each saver node has a **Create Project** button.
-- Clicking the button opens a popup dialog where you type the project name.
+- Clicking the button opens a popup dialog where you type the project folder name.
+- The project name must be copied from the project folder name.
+- New project folders must follow the company format `####_Client Name_Project_Name`, for example `1234_Client Name_Project_Name`.
+- Project names that do not start with four digits followed by `_`, an office name, another `_`, and the project name are rejected.
 - The project folder is created immediately under `ComfyUI/output/projects/`.
 - The dropdown refreshes and switches to the new project automatically.
 
@@ -95,19 +98,16 @@ Saved under:
 
 ## Project code extraction
 
-The filename uses a short project code taken from the project name:
+The filename uses a short project code taken from the first four digits in the project folder name:
 
-1. first four detected digits if the project name contains at least four digits
-2. otherwise first four alphanumeric characters as a fallback
-
-So a project like `8140 Riverside Tower` becomes code `8140`.
+So a project like `8140_The Edge_Riverside_Tower` becomes code `8140`.
 
 ## Folder structure
 
 ```text
 ComfyUI/output/
 └── projects/
-    └── 8140 Riverside Tower/
+    └── 8140_The Edge_Riverside_Tower/
         ├── images/
         │   └── 20260312/
         │       └── 20260312_8140_cam-02_v004.png
